@@ -1,0 +1,8 @@
+.style__form {
+  margin: 15px;
+  padding: 15px;
+}
+
+.style__form > * {
+  margin: 5px;
+}

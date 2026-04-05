@@ -1,70 +1,219 @@
-# Getting Started with Create React App
+## Мини-социальная сеть на React
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Приложение реализовано на JavaScript с использованием библиотеки React и представляет собой упрощённую мини-социальную сеть, работающую полностью в памяти браузера (без реального бэкенда).
 
-## Available Scripts
+## Реализованный функционал
 
-In the project directory, you can run:
+- **Регистрация пользователя**  
+  В блоке «Аутентификация» реализована форма регистрации.  
+  Пользователь вводит имя и пароль, приложение:
+  - проверяет, что поля не пустые;
+  - проверяет уникальность имени пользователя;
+  - добавляет нового пользователя в список `users` в состоянии главного компонента `App`.
 
-### `npm start`
+- **Вход пользователя (логин)**  
+  В том же блоке реализована форма входа:
+  - производится поиск пользователя по имени и паролю;
+  - при совпадении устанавливается `currentUser`, который используется во всех остальных частях приложения (создание постов, подписки, комментарии и т. д.).
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- **Создание поста пользователем**  
+  Компонент `PostForm`:
+  - доступен только для авторизованного пользователя;
+  - даёт возможность задать:
+    - заголовок;
+    - текст поста;
+    - теги (через запятую);
+    - видимость поста: «Публичный» или «Только по запросу»;
+  - по нажатию «Создать пост» формирует объект поста и передаёт его в `App`, где пост добавляется в состояние `posts`.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- **Функция подписки на пользователя**  
+  Компонент `FollowSection`:
+  - показывает всех пользователей, кроме текущего;
+  - позволяет нажатием кнопки «Подписаться»/«Отписаться» добавить или удалить `id` текущего пользователя из массива `followers` у целевого пользователя;
+  - подписка реализована как отношение «подписчики у пользователя», то есть каждый пользователь хранит список `followers` — тех, кто на него подписан.
 
-### `npm test`
+- **Просмотр подписчиков**  
+  Компонент `FollowersSection`:
+  - доступен после входа в систему;
+  - берёт массив `followers` текущего пользователя и отображает полный список пользователей, которые на него подписаны.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+- **Просмотр публичных постов**  
+  Компонент `PostList`:
+  - отображает все посты из состояния `posts`;
+  - для постов с `visibility: "public"` текст виден всем пользователям, даже незалогиненным;
+  - для каждого поста отображаются:
+    - заголовок;
+    - автор;
+    - содержимое (с учётом видимости);
+    - теги;
+    - блок комментариев.
 
-### `npm run build`
+- **Скрытый пост «только по запросу»**  
+  Для постов с `visibility: "request"`:
+  - автор всегда видит полный текст поста;
+  - остальные пользователи видят заглушку «Это скрытый пост. Запросите доступ у автора.»;
+  - у таких постов хранится массив `requestedUserIds` — это пользователи, которые «запросили доступ»;
+  - при нажатии кнопки «Запросить доступ к посту» текущий пользователь добавляется в `requestedUserIds`, после чего получает возможность видеть содержимое поста.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+  Таким образом реализуется режим «только по запросу», хотя реального подтверждения автором нет — доступ считается выданным автоматически после запроса.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- **Добавление и сортировка постов по тегам**  
+  Теги:
+  - задаются в форме создания поста как строка, разделённая запятыми;
+  - внутри приложения хранятся как массив `tags: string[]`.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+  В `PostList`:
+  - есть поле «Фильтр по тегу»;
+  - если оно не пустое, показываются только посты, у которых хотя бы один тег содержит введённую подстроку (регистр игнорируется);
+  - это даёт возможность пользователю группировать и просматривать посты по тематикам.
 
-### `npm run eject`
+- **Комментирование постов**  
+  Компонент `CommentsBlock`:
+  - показывает комментарии, относящиеся к конкретному посту;
+  - даёт форму добавления комментария, доступную только авторизованным пользователям;
+  - комментарии хранятся в общем массиве `comments` в состоянии `App` и содержат:
+    - `postId`;
+    - `authorId`;
+    - текст комментария.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+---
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Архитектура и принципы
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+- **Главный компонент `App`**  
+  Отвечает за всё состояние:
+  - список пользователей (`users`);
+  - текущий пользователь (`currentUser`);
+  - список постов (`posts`);
+  - список комментариев (`comments`);
+  - значение фильтра по тегу (`filterTag`).
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+  Внутри `App` реализованы функции-обработчики (регистрация, вход, подписка, создание поста, запрос доступа, добавление комментария), которые изменяют состояние с помощью `useState`. Эти функции передаются вниз в соответствующие компоненты.
 
-## Learn More
+- **Композиция компонентов**  
+  Приложение разделено на логические блоки:
+  - `AuthSection` — аутентификация;
+  - `FollowSection` — подписка на других;
+  - `FollowersSection` — список подписчиков;
+  - `PostForm` — создание поста;
+  - `PostList` + `CommentsBlock` — просмотр постов, фильтрация и комментарии;
+  - вспомогательные UI-компоненты `Card`, `Button`, `Input`, `TextArea`.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+  Такой разбор по ответственности следует принципам **SRP** (Single Responsibility Principle из SOLID) и помогает поддерживать код проще.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- **Хранение данных**  
+  Вся логика построена на **локальном состоянии** с помощью `useState`.  
+  Это упрощённый, но прозрачный вариант для учебного примера:
+  - нет внешнего API;
+  - нет персистентности (перезагрузка страницы очищает всё состояние);
+  - легко отследить поток данных «сверху вниз» (top-down).
 
-### Code Splitting
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Замеченные ограничения и потенциальные проблемы
 
-### Analyzing the Bundle Size
+1. **Отсутствие реального бэкенда и сохранения данных**
+   - Все данные хранятся только в оперативной памяти браузера.
+   - После перезагрузки страницы пользователи, посты и комментарии пропадают.
+   - Нет реальной авторизации/аутентификации, только имитация через поиск по массиву.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+2. **Упрощённая модель безопасности**
+   - Пароли хранятся в открытом виде в памяти.
+   - Нет проверки сложности пароля, отсутствует защита от подборов и т. д.
+   - Логика «доступ к посту по запросу» выдает доступ автоматически без явного подтверждения автором.
 
-### Making a Progressive Web App
+3. **Ограниченная валидация и обработка ошибок**
+   - Валидация минимальная: проверяются только пустые поля и уникальность имени при регистрации.
+   - Нет разграничения ошибок по типам (например, «короткий пароль», «недопустимые символы»).
+   - Ошибки показываются одной строкой, без подсветки конкретного поля.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+4. **Простая модель подписок**
+   - Подписка реализована только с точки зрения «кто подписан на пользователя», но не хранится отдельный список «на кого я подписан».
+   - Для реального приложения лучше хранить и подписки, и подписчиков для более гибкого отображения.
 
-### Advanced Configuration
+5. **Масштабируемость**
+   - Вся логика сосредоточена в одном файле `App.js`, что со временем может привести к его разрастанию.
+   - При большом числе состояний и логики следует:
+     - выносить логику в отдельные хуки (например, `useAuth`, `usePosts`);
+     - использовать контекст (`React.createContext`) или менеджер состояния (Redux/Zustand/Recoil и т. д.).
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+6. **Отсутствие роутинга**
+   - В текущей реализации всё находится на одной странице.
+   - Для более реалистичного приложения можно выделить отдельные страницы:
+     - Лента постов;
+     - Профиль пользователя;
+     - Страница одного поста;
+     - Страница авторизации.
 
-### Deployment
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Рекомендации по улучшению и развитию
 
-### `npm run build` fails to minify
+1. **Вынести состояние и логику в контекст**
+   - Создать контекст, например `AuthContext` и `PostsContext`, чтобы:
+     - отделить бизнес-логику от слоя представления;
+     - упростить тестирование;
+     - сделать код более модульным.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+2. **Добавить реальный бэкенд**
+   - Использовать `json-server` (он уже есть в `devDependencies` проекта) или собственный API.
+   - Перенести хранение пользователей, постов и комментариев в отдельный JSON/БД.
+   - Реализовать:
+     - регистрацию и вход через HTTP-запросы;
+     - сохранение/чтение постов и комментариев;
+     - настоящую авторизацию с токенами.
+
+3. **Усилить модель безопасности**
+   - Никогда не хранить пароли в открытом виде.
+   - Даже в учебном примере можно имитировать хэширование (на стороне бэкенда).
+   - Добавить валидацию паролей (длина, сложность).
+
+4. **Улучшить UX и дизайн**
+   - Добавить уведомления (toast-уведомления) при успешных действиях/ошибках.
+   - Явно подсвечивать ошибки под соответствующими полями.
+   - Добавить индикаторы загрузки при работе с реальным API.
+
+5. **Строже следовать SOLID и разделению модулей**
+   - Разбить крупный файл `App.js` на:
+     - `components/auth/AuthSection.js`;
+     - `components/posts/PostForm.js`;
+     - `components/posts/PostList.js`;
+     - `components/posts/CommentsBlock.js`;
+     - `components/follow/FollowSection.js`, `FollowersSection.js`;
+     - общие UI-компоненты `Card`, `Button`, `Input`, `TextArea`.
+   - Это сократит размер каждого файла и увеличит читаемость.
+
+6. **Добавить типизацию**
+   - Перенести проект на TypeScript или хотя бы описать структуры данных в JSDoc.
+   - Это снизит количество ошибок при доработках и рефакторинге.
+
+---
+
+## Как запустить проект
+
+1. Установить зависимости:
+
+   ```bash
+   npm install
+   ```
+
+2. Запустить режим разработки:
+
+   ```bash
+   npm start
+   ```
+
+3. Приложение откроется по адресу `http://localhost:3000`.
+
+---
+
+## Итоги
+
+Приложение демонстрирует базовый функционал социальной сети:
+- регистрацию и вход пользователя;
+- создание и просмотр постов (в том числе с режимом «только по запросу»);
+- подписки и отображение подписчиков;
+- фильтрацию постов по тегам;
+- комментарии к постам.
+
+Код старается следовать принципам **KISS** и **SOLID** в учебных рамках, однако для промышленного использования необходимы: реальный бэкенд, надёжная авторизация, расширенная валидация, разбиение логики по слоям и более строгая типизация.
